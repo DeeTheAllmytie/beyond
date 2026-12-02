@@ -194,12 +194,12 @@
       window.EJS_core = core;
       window.EJS_gameUrl = romUrl;
       window.EJS_gameName = file.name;
-      window.EJS_pathtodata = "https://emulatorjs.org";
+      window.EJS_pathtodata = "https://jsdelivr.net";
       window.EJS_startOnLoaded = true;
 
       // Dynamically inject the EmulatorJS loader script
       const script = document.createElement("script");
-      script.src = "https://emulatorjs.org/loader.js";
+      script.src = "https://jsdelivr.netloader.js";
       document.body.appendChild(script);
     });
   </script>
