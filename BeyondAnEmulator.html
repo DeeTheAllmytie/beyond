@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Beyond An Emulator</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         html, body {
             background-color: #141619;
             color: #e9ecef;
@@ -18,13 +16,7 @@
             height: 100vh;
             overflow: hidden;
         }
-        #launcher {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            height: 100%;
-        }
-        /* Dolphin-style top toolbar */
+        #launcher { display: flex; flex-direction: column; width: 100%; height: 100%; }
         #toolbar {
             background: #1f2328;
             border-bottom: 1px solid #2d333b;
@@ -43,6 +35,7 @@
             font-size: 16px;
             color: #ffffff;
         }
+        .toolbar-left a { color: #58a6ff; text-decoration: none; font-size: 14px; }
         .folder-status {
             font-size: 12px;
             font-weight: 500;
@@ -52,13 +45,8 @@
             border-radius: 6px;
             border: 1px solid #30363d;
         }
-        .toolbar-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        input[type="text"], select, button {
+        .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        input[type="text"], button {
             padding: 8px 12px;
             border-radius: 6px;
             border: 1px solid #373e47;
@@ -66,9 +54,7 @@
             color: #ffffff;
             font-size: 13px;
         }
-        input[type="text"] {
-            width: 190px;
-        }
+        input[type="text"] { width: 190px; }
         button {
             background: #2f81f7;
             border: none;
@@ -78,33 +64,13 @@
             align-items: center;
             gap: 6px;
         }
-        button:hover {
-            background: #1f6feb;
-        }
-        button.secondary {
-            background: #2d333b;
-            border: 1px solid #444c56;
-        }
-        button.secondary:hover {
-            background: #373e47;
-        }
-        button.danger {
-            background: #da3633;
-            border: 1px solid #f85149;
-        }
-        button.danger:hover {
-            background: #b62324;
-        }
-        /* Dolphin-style game list table */
-        #game-list-wrapper {
-            flex: 1;
-            overflow-y: auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
+        button:hover { background: #1f6feb; }
+        button.secondary { background: #2d333b; border: 1px solid #444c56; }
+        button.secondary:hover { background: #373e47; }
+        button.danger { background: #da3633; border: 1px solid #f85149; }
+        button.danger:hover { background: #b62324; }
+        #game-list-wrapper { flex: 1; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
         thead {
             background: #1a1e23;
             position: sticky;
@@ -120,25 +86,11 @@
             color: #8b949e;
             font-weight: 600;
         }
-        tbody tr {
-            border-bottom: 1px solid #21262d;
-            cursor: pointer;
-            transition: background 0.12s ease;
-        }
-        tbody tr:nth-child(even) {
-            background: #181b20;
-        }
-        tbody tr:hover {
-            background: #263244;
-        }
-        td {
-            padding: 10px 16px;
-            vertical-align: middle;
-        }
-        .col-icon {
-            width: 64px;
-            text-align: center;
-        }
+        tbody tr { border-bottom: 1px solid #21262d; cursor: pointer; transition: background 0.12s ease; }
+        tbody tr:nth-child(even) { background: #181b20; }
+        tbody tr:hover { background: #263244; }
+        td { padding: 10px 16px; vertical-align: middle; }
+        .col-icon { width: 64px; text-align: center; }
         .game-icon {
             width: 42px;
             height: 42px;
@@ -151,16 +103,8 @@
             object-fit: cover;
             box-shadow: 0 2px 6px rgba(0,0,0,0.4);
         }
-        .game-title {
-            font-size: 15px;
-            font-weight: 600;
-            color: #f0f6fc;
-        }
-        .game-filename {
-            font-size: 12px;
-            color: #8b949e;
-            margin-top: 2px;
-        }
+        .game-title { font-size: 15px; font-weight: 600; color: #f0f6fc; }
+        .game-filename { font-size: 12px; color: #8b949e; margin-top: 2px; }
         .system-badge {
             display: inline-block;
             padding: 4px 10px;
@@ -177,13 +121,7 @@
             border-radius: 4px;
             margin-left: 8px;
         }
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #8b949e;
-            line-height: 1.6;
-        }
-        /* Fullscreen Emulator Viewport */
+        .empty-state { text-align: center; padding: 60px 20px; color: #8b949e; line-height: 1.6; }
         #game-container {
             position: fixed;
             inset: 0;
@@ -193,10 +131,7 @@
             display: none;
             z-index: 100;
         }
-        #game {
-            width: 100%;
-            height: 100%;
-        }
+        #game { width: 100%; height: 100%; }
     </style>
 </head>
 <body>
@@ -204,7 +139,8 @@
     <div id="launcher">
         <div id="toolbar">
             <div class="toolbar-left">
-                <span>🐬 Retro Game Library</span> <a href="https://github.com/dolchi21-retroarch">      Find Game's Here</a>
+                <span>🐬 Beyond An Emulator</span>
+                <a href="https://github.com/dolchi21-retroarch" target="_blank">Find Games Here</a>
                 <span id="folder-status" class="folder-status">0 folder games loaded</span>
             </div>
             <div class="toolbar-right">
@@ -275,11 +211,18 @@
             for (let i = 0; i < byteChars.length; i++) {
                 byteNumbers[i] = byteChars.charCodeAt(i);
             }
-            const byteArray = new Uint8Array(byteNumbers);
-            return URL.createObjectURL(new Blob([byteArray], { type: mime }));
+            return URL.createObjectURL(new Blob([new Uint8Array(byteNumbers)], { type: mime }));
         }
 
-        // Convert embedded EmulatorJS data/core files to Blob URLs
+        function resolveBlobUrl(urlStr) {
+            if (typeof urlStr !== "string") return null;
+            const cleanUrl = urlStr.split("?")[0].split("#")[0];
+            for (const [key, blobUrl] of Object.entries(blobUrls)) {
+                if (cleanUrl.endsWith(key)) return blobUrl;
+            }
+            return null;
+        }
+
         for (const [path, base64Data] of Object.entries(EMBEDDED_FILES)) {
             let mime = "application/octet-stream";
             if (path.endsWith(".js")) mime = "application/javascript";
@@ -289,32 +232,47 @@
             blobUrls[path] = base64ToBlobUrl(base64Data, mime);
         }
 
-        // Intercept fetch & XHR to serve embedded files offline
+        // 1. Intercept fetch
         const origFetch = window.fetch;
         window.fetch = function(input, init) {
             const urlStr = typeof input === "string" ? input : input.url;
-            for (const [key, blobUrl] of Object.entries(blobUrls)) {
-                if (urlStr.endsWith(key)) {
-                    return origFetch(blobUrl, init);
-                }
-            }
+            const mapped = resolveBlobUrl(urlStr);
+            if (mapped) return origFetch(mapped, init);
             return origFetch(input, init);
         };
 
+        // 2. Intercept XHR
         const origOpen = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function(method, url, ...rest) {
-            if (typeof url === "string") {
-                for (const [key, blobUrl] of Object.entries(blobUrls)) {
-                    if (url.endsWith(key)) {
-                        url = blobUrl;
-                        break;
-                    }
-                }
-            }
+            const mapped = resolveBlobUrl(url);
+            if (mapped) url = mapped;
             return origOpen.call(this, method, url, ...rest);
         };
 
-        // Launch game helper
+        // 3. Intercept dynamic <script> and <link> elements injected by loader.js
+        function rewriteElementUrl(node) {
+            if (!node || node.nodeType !== 1) return;
+            if (node.tagName === "SCRIPT" && node.src) {
+                const mapped = resolveBlobUrl(node.src);
+                if (mapped) node.src = mapped;
+            } else if (node.tagName === "LINK" && node.href) {
+                const mapped = resolveBlobUrl(node.href);
+                if (mapped) node.href = mapped;
+            }
+        }
+
+        const origAppendChild = Node.prototype.appendChild;
+        Node.prototype.appendChild = function(node) {
+            rewriteElementUrl(node);
+            return origAppendChild.call(this, node);
+        };
+
+        const origInsertBefore = Node.prototype.insertBefore;
+        Node.prototype.insertBefore = function(node, ref) {
+            rewriteElementUrl(node);
+            return origInsertBefore.call(this, node, ref);
+        };
+
         function startGame(gameUrl, gameName, core) {
             document.getElementById("launcher").style.display = "none";
             document.getElementById("game-container").style.display = "block";
@@ -324,6 +282,7 @@
             window.EJS_gameUrl = gameUrl;
             window.EJS_gameName = gameName;
             window.EJS_pathtodata = "data/";
+            window.EJS_language = "en-US";
             window.EJS_threads = false;
             window.EJS_startOnLoaded = true;
 
@@ -341,7 +300,6 @@
             document.body.appendChild(loaderScript);
         }
 
-        // IndexedDB helper to remember and clear selected directory handle
         function openSettingsDB() {
             return new Promise((resolve, reject) => {
                 const req = indexedDB.open("RetroEmulatorDB", 1);
@@ -380,12 +338,9 @@
                     req.onsuccess = () => resolve(req.result || null);
                     req.onerror = () => resolve(null);
                 });
-            } catch (e) {
-                return null;
-            }
+            } catch (e) { return null; }
         }
 
-        // Process a flat list of File objects from a selected directory
         function loadFilesIntoLibrary(fileList, folderLabel = "Local Folder") {
             const imageMap = new Map();
             const romFiles = [];
@@ -425,7 +380,6 @@
             renderGames(document.getElementById("search-box").value);
         }
 
-        // Recursively collect files from FileSystemDirectoryHandle
         async function scanDirectoryHandle(dirHandle) {
             const files = [];
             for await (const entry of dirHandle.values()) {
@@ -438,7 +392,6 @@
             return files;
         }
 
-        // Select ROM Folder button (uses modern Directory Picker with webkitdirectory fallback)
         document.getElementById("select-folder-btn").addEventListener("click", async () => {
             if (window.showDirectoryPicker) {
                 try {
@@ -456,7 +409,6 @@
             document.getElementById("folder-input").click();
         });
 
-        // Fallback webkitdirectory file input handler
         document.getElementById("folder-input").addEventListener("change", (e) => {
             const files = Array.from(e.target.files || []);
             if (!files.length) return;
@@ -465,7 +417,6 @@
             loadFilesIntoLibrary(files, folderName);
         });
 
-        // Unselect Folder button: wipes saved handle, clears folder games, and resets UI
         document.getElementById("unselect-folder-btn").addEventListener("click", async () => {
             await clearDirHandle();
             folderGames = [];
@@ -476,7 +427,6 @@
             renderGames(document.getElementById("search-box").value);
         });
 
-        // Reload saved folder handle on startup or button click
         async function tryLoadSavedFolder(promptPermission = false) {
             const handle = await getSavedDirHandle();
             if (!handle) return;
@@ -498,7 +448,6 @@
             tryLoadSavedFolder(true);
         });
 
-        // Single ROM quick open
         document.getElementById("open-single-btn").addEventListener("click", () => {
             document.getElementById("single-rom-input").click();
         });
@@ -512,7 +461,6 @@
             startGame(URL.createObjectURL(file), file.name, info.core);
         });
 
-        // Render Dolphin-style game table
         const tbody = document.getElementById("game-table-body");
         const emptyMsg = document.getElementById("empty-msg");
 
