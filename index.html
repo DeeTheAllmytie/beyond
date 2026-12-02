@@ -128,7 +128,7 @@
     <input type="file" id="rom-upload" accept=".nes,.sfc,.smc,.n64,.z64,.v64" />
     <div class="controls-hint">
       <strong>Supported Systems:</strong> NES, SNES, Nintendo 64<br>
-      <strong>Controls:</strong> Configurable via the on-screen gear icon once a game boots<br>
+      <strong>Controls:</strong> Configurable via the on-screen gamepad/gear icon once a game boots<br>
       <em>(GameCube is not supported in browser-based JS/WASM)</em>
     </div>
   </div>
@@ -150,7 +150,6 @@
     const openMenuBtn = document.getElementById("open-menu-btn");
     const statusBadge = document.getElementById("status-badge");
 
-    // Map file extensions to EmulatorJS core names
     const EXT_TO_CORE = {
       nes: "nes",
       sfc: "snes",
@@ -165,7 +164,6 @@
       romUpload.click();
     });
 
-    // Reloading the page cleanly resets the WebAssembly memory before loading a new ROM
     openMenuBtn.addEventListener("click", () => {
       location.reload();
     });
@@ -182,24 +180,28 @@
         return;
       }
 
-      // Create a temporary local URL for the uploaded ROM file
       const romUrl = URL.createObjectURL(file);
 
-      // Hide menu and update status
       menuOverlay.classList.add("hidden");
-      statusBadge.textContent = `System: ${core.toUpperCase()} | File: ${file.name}`;
+      statusBadge.textContent = `System: ${core.toUpperCase()} | File: ${file.name} | Downloading core...`;
 
-      // Configure EmulatorJS globals
+      const cdnBase = ["https://", "cdn.emulatorjs.org", "/stable/data/"].join("");
+
       window.EJS_player = "#game";
       window.EJS_core = core;
       window.EJS_gameUrl = romUrl;
       window.EJS_gameName = file.name;
-      window.EJS_pathtodata = "https://jsdelivr.net";
+      window.EJS_pathtodata = cdnBase;
       window.EJS_startOnLoaded = true;
 
-      // Dynamically inject the EmulatorJS loader script
       const script = document.createElement("script");
-      script.src = "https://jsdelivr.net/loader.js";
+      script.src = cdnBase + "loader.js";
+      script.onload = () => {
+        statusBadge.textContent = `System: ${core.toUpperCase()} | File: ${file.name}`;
+      };
+      script.onerror = () => {
+        statusBadge.textContent = "Error: Could not reach cdn.emulatorjs.org (check network/filter).";
+      };
       document.body.appendChild(script);
     });
   </script>
