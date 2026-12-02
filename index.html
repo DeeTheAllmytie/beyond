@@ -13,22 +13,24 @@
     html, body {
       width: 100%;
       height: 100%;
-      background-color: #111;
+      background-color: #000;
       color: #fff;
       font-family: system-ui, -apple-system, sans-serif;
       overflow: hidden;
+      user-select: none;
     }
 
+    /* Full-Page Menu */
     #menu-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 15, 20, 0.96);
+      background: rgba(12, 12, 16, 0.96);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 10;
-      gap: 20px;
+      z-index: 20;
+      gap: 22px;
       text-align: center;
       padding: 20px;
     }
@@ -38,16 +40,17 @@
     }
 
     h1 {
-      font-size: 2.5rem;
+      font-size: 2.6rem;
       letter-spacing: 1px;
     }
 
     .upload-btn {
       background: #e60012;
       color: white;
-      padding: 14px 28px;
-      font-size: 1.1rem;
+      padding: 16px 32px;
+      font-size: 1.15rem;
       font-weight: bold;
+      border: none;
       border-radius: 8px;
       cursor: pointer;
     }
@@ -61,17 +64,17 @@
     }
 
     .controls-hint {
-      color: #bbb;
-      font-size: 0.95rem;
-      line-height: 1.7;
-      max-width: 500px;
+      color: #ccc;
+      font-size: 1rem;
+      line-height: 1.8;
     }
 
+    /* Subtle HUD */
     #top-bar {
       position: fixed;
       top: 12px;
       right: 12px;
-      z-index: 5;
+      z-index: 10;
       display: flex;
       gap: 8px;
       opacity: 0.4;
@@ -89,9 +92,19 @@
       padding: 6px 12px;
       border-radius: 4px;
       cursor: pointer;
-      font-size: 0.85rem;
     }
 
+    #fps-badge {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Full-Page Canvas */
     #screen-container {
       width: 100vw;
       height: 100vh;
@@ -114,161 +127,169 @@
 
   <div id="menu-overlay">
     <h1>NES EMULATOR</h1>
-    <label for="rom-upload" class="upload-btn" tabindex="0">Select .NES ROM File</label>
+    <button id="select-rom-btn" class="upload-btn" type="button">Select .NES ROM File</button>
     <input type="file" id="rom-upload" accept=".nes" />
     <div class="controls-hint">
       <strong>D-Pad:</strong> Arrow Keys or WASD<br>
       <strong>B / A:</strong> Z / X (or J / K)<br>
-      <strong>Start / Select:</strong> Enter / Right Shift (or Space)
+      <strong>Start / Select:</strong> Enter / Right Shift
     </div>
   </div>
 
   <div id="top-bar">
-    <button id="region-btn" type="button">Region: NTSC (60Hz)</button>
     <button id="open-menu-btn" type="button">Load ROM</button>
   </div>
+
+  <div id="fps-badge">Waiting for ROM...</div>
 
   <div id="screen-container">
     <canvas id="nes-canvas" width="256" height="240" tabindex="0"></canvas>
   </div>
 
-  <script src="https://unpkg.com"></script>
+  <script src="./jsnes.min.js"></script>
   <script>
     const SCREEN_WIDTH = 256;
     const SCREEN_HEIGHT = 240;
-
-    // 60.098 FPS for NTSC (USA/Japan), 50.007 FPS for PAL (Europe/Australia)
-    let isPAL = false;
-    let frameDuration = 1000 / 60.098;
+    const TARGET_FPS = 60.0988; // Exact NTSC NES frame rate
+    const FRAME_MS = 1000 / TARGET_FPS;
 
     const canvas = document.getElementById("nes-canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     const imageData = ctx.createImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
     const buf = new ArrayBuffer(imageData.data.length);
     const buf8 = new Uint8ClampedArray(buf);
     const buf32 = new Uint32Array(buf);
+    const fpsBadge = document.getElementById("fps-badge");
 
     const nes = new jsnes.NES({
       onFrame: function (framebuffer_24) {
-        for (let i = 0; i < SCREEN_WIDTH * SCREEN_HEIGHT; i++) {
+        for (let i = 0; i < 61440; i++) {
           buf32[i] = 0xFF000000 | framebuffer_24[i];
         }
       }
     });
 
-    // Strict Frame-Paced Game Loop
+    // Exact NTSC 60.0988 FPS Loop
     let running = false;
-    let lastTime = 0;
-    let accumulator = 0;
+    let nextFrameTime = 0;
+    let framesThisSecond = 0;
+    let lastFpsUpdate = 0;
+    let activeKeys = new Set();
 
-    function gameLoop(timestamp) {
+    function loop(now) {
       if (!running) return;
-      requestAnimationFrame(gameLoop);
+      requestAnimationFrame(loop);
 
-      if (!lastTime) lastTime = timestamp;
-      const delta = timestamp - lastTime;
-      lastTime = timestamp;
+      if (now < nextFrameTime) return;
 
-      accumulator += Math.min(delta, 100);
-
-      let frameUpdated = false;
-      while (accumulator >= frameDuration) {
-        nes.frame();
-        accumulator -= frameDuration;
-        frameUpdated = true;
+      // Prevent catch-up burst if Edge throttled the tab
+      if (now - nextFrameTime > 100) {
+        nextFrameTime = now;
       }
 
-      if (frameUpdated) {
-        imageData.data.set(buf8);
-        ctx.putImageData(imageData, 0, 0);
+      nes.frame();
+      imageData.data.set(buf8);
+      ctx.putImageData(imageData, 0, 0);
+
+      nextFrameTime += FRAME_MS;
+      framesThisSecond++;
+
+      if (now - lastFpsUpdate >= 1000) {
+        fpsBadge.textContent = `FPS: ${framesThisSecond} | Keys pressed: ${activeKeys.size}`;
+        framesThisSecond = 0;
+        lastFpsUpdate = now;
       }
     }
 
-    // Reliable Keyboard Mapping using e.code
-    const CODE_MAP = {
-      KeyX: jsnes.Controller.BUTTON_A,
-      KeyK: jsnes.Controller.BUTTON_A,
-      KeyZ: jsnes.Controller.BUTTON_B,
-      KeyJ: jsnes.Controller.BUTTON_B,
-      Enter: jsnes.Controller.BUTTON_START,
-      ShiftRight: jsnes.Controller.BUTTON_SELECT,
-      Space: jsnes.Controller.BUTTON_SELECT,
-      ArrowUp: jsnes.Controller.BUTTON_UP,
-      KeyW: jsnes.Controller.BUTTON_UP,
-      ArrowDown: jsnes.Controller.BUTTON_DOWN,
-      KeyS: jsnes.Controller.BUTTON_DOWN,
-      ArrowLeft: jsnes.Controller.BUTTON_LEFT,
-      KeyA: jsnes.Controller.BUTTON_LEFT,
-      ArrowRight: jsnes.Controller.BUTTON_RIGHT,
-      KeyD: jsnes.Controller.BUTTON_RIGHT,
+    // JSNES Controller Button IDs:
+    // 0: A, 1: B, 2: Select, 3: Start, 4: Up, 5: Down, 6: Left, 7: Right
+    const KEY_TO_BTN = {
+      KeyX: 0,
+      KeyK: 0,
+      KeyZ: 1,
+      KeyJ: 1,
+      ShiftRight: 2,
+      ShiftLeft: 2,
+      Enter: 3,
+      ArrowUp: 4,
+      KeyW: 4,
+      ArrowDown: 5,
+      KeyS: 5,
+      ArrowLeft: 6,
+      KeyA: 6,
+      ArrowRight: 7,
+      KeyD: 7
     };
 
-    window.addEventListener("keydown", (e) => {
-      if (!running) return;
-      const btn = CODE_MAP[e.code];
-      if (btn !== undefined) {
-        e.preventDefault();
-        nes.buttonDown(1, btn);
-      }
-    }, { passive: false });
+    function handleKey(e, isDown) {
+      const btn = KEY_TO_BTN[e.code];
+      if (btn === undefined) return;
 
-    window.addEventListener("keyup", (e) => {
-      const btn = CODE_MAP[e.code];
-      if (btn !== undefined) {
-        e.preventDefault();
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (isDown) {
+        activeKeys.add(e.code);
+        nes.buttonDown(1, btn);
+      } else {
+        activeKeys.delete(e.code);
         nes.buttonUp(1, btn);
       }
-    }, { passive: false });
+    }
 
-    // Region / Speed Toggle (NTSC 60Hz vs PAL 50Hz)
-    const regionBtn = document.getElementById("region-btn");
-    regionBtn.addEventListener("click", () => {
-      isPAL = !isPAL;
-      frameDuration = isPAL ? (1000 / 50.007) : (1000 / 60.098);
-      regionBtn.textContent = isPAL ? "Region: PAL (50Hz)" : "Region: NTSC (60Hz)";
-      regionBtn.blur();
+    // Capture phase ensures Edge never swallows Arrow keys or Enter
+    window.addEventListener("keydown", (e) => handleKey(e, true), true);
+    window.addEventListener("keyup", (e) => handleKey(e, false), true);
+
+    // Clear stuck keys if Edge loses focus
+    window.addEventListener("blur", () => {
+      for (let btn = 0; btn < 8; btn++) {
+        nes.buttonUp(1, btn);
+      }
+      activeKeys.clear();
+    });
+
+    // Click anywhere on screen to guarantee focus in Edge
+    document.getElementById("screen-container").addEventListener("mousedown", () => {
+      window.focus();
       canvas.focus();
     });
 
-    // Menu & ROM Loading
+    // ROM Loading UI
     const menuOverlay = document.getElementById("menu-overlay");
+    const selectRomBtn = document.getElementById("select-rom-btn");
     const romUpload = document.getElementById("rom-upload");
     const openMenuBtn = document.getElementById("open-menu-btn");
 
+    selectRomBtn.addEventListener("click", () => {
+      selectRomBtn.blur();
+      romUpload.click();
+    });
+
     openMenuBtn.addEventListener("click", () => {
-      menuOverlay.classList.remove("hidden");
       openMenuBtn.blur();
+      menuOverlay.classList.remove("hidden");
     });
 
     romUpload.addEventListener("change", (event) => {
       const file = event.target.files[0];
       if (!file) return;
 
-      // Auto-detect PAL if filename contains (E), (Europe), or (PAL)
-      if (/\((e|europe|pal|aus|australia)\)/i.test(file.name)) {
-        isPAL = true;
-        frameDuration = 1000 / 50.007;
-        regionBtn.textContent = "Region: PAL (50Hz)";
-      } else {
-        isPAL = false;
-        frameDuration = 1000 / 60.098;
-        regionBtn.textContent = "Region: NTSC (60Hz)";
-      }
-
       const reader = new FileReader();
       reader.onload = (e) => {
         const bytes = new Uint8Array(e.target.result);
         nes.loadROM(bytes);
-        menuOverlay.classList.add("hidden");
-        romUpload.blur();
-        canvas.focus(); // Move focus directly to the game screen
 
-        if (!running) {
-          running = true;
-          lastTime = 0;
-          accumulator = 0;
-          requestAnimationFrame(gameLoop);
-        }
+        menuOverlay.classList.add("hidden");
+        romUpload.value = "";
+        window.focus();
+        canvas.focus();
+
+        running = true;
+        nextFrameTime = performance.now();
+        lastFpsUpdate = nextFrameTime;
+        framesThisSecond = 0;
+        requestAnimationFrame(loop);
       };
       reader.readAsArrayBuffer(file);
     });
