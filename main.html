@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>JSNES Emulator with ROM Upload</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    #controls { margin-bottom: 12px; }
+    #nes { width: 512px; height: 480px; background: #000; }
+  </style>
+</head>
+<body>
+
+  <div id="controls">
+    <input type="file" id="rom-upload" accept=".nes" />
+  </div>
+
+  <!-- Container for the emulator screen -->
+  <div id="nes"></div>
+
+  <!-- Load JSNES v2 -->
+  <script src="https://unpkg.com"></script>
+  <script>
+    window.onload = function () {
+      var browser = new jsnes.Browser({
+        container: document.getElementById("nes"),
+        onError: function (e) { console.error(e); }
+      });
+
+      document.getElementById("rom-upload").addEventListener("change", function (event) {
+        var file = event.target.files[0];
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          // Convert ArrayBuffer to the binary string format JSNES expects
+          var bytes = new Uint8Array(e.target.result);
+          var binaryString = "";
+          for (var i = 0; i < bytes.byteLength; i++) {
+            binaryString += String.fromCharCode(bytes[i]);
+          }
+          browser.loadROM(binaryString);
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    };
+  </script>
+</body>
+</html>
